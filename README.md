@@ -1,36 +1,108 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Auth Project
+
+An authentication system built with Next.js 16, MongoDB, and JWT-based sessions.
+
+## Features
+
+- User signup with hashed passwords
+- User login with credential validation
+- Protected dashboard route
+- Stateless JWT session management via httpOnly cookies
+- Logout functionality
+
+## Tech Stack
+
+| Layer            | Technology                |
+| ---------------- | ------------------------- |
+| Framework        | Next.js 16 (App Router)   |
+| Language         | TypeScript                |
+| Styling          | Tailwind CSS v4           |
+| Database         | MongoDB Atlas             |
+| ODM              | Mongoose                  |
+| Auth             | JWT via `jose` (HS256)    |
+| Password Hashing | bcryptjs (10 salt rounds) |
+| Validation       | Zod                       |
+
+## Project Structure
+
+```
+app/
+├── page.tsx              # Home page
+├── layout.tsx            # Root layout
+├── login/
+│   └── page.tsx          # Login form
+├── signup/
+│   └── page.tsx          # Signup form
+├── dashboard/
+│   └── page.tsx          # Protected dashboard
+├── lib/
+│   ├── session.ts        # JWT session utilities
+│   └── db.ts             # MongoDB connection
+├── models/
+│   └── User.ts           # Mongoose User schema
+└── actions/
+    └── auth.ts           # Server actions (signup, login, logout)
+```
+
+## Routes
+
+| Route        | Access    | Description                                                 |
+| ------------ | --------- | ----------------------------------------------------------- |
+| `/`          | Public    | Home page                                                   |
+| `/signup`    | Public    | Register a new account                                      |
+| `/login`     | Public    | Login to existing account                                   |
+| `/dashboard` | Protected | User dashboard (redirects to `/login` if not authenticated) |
+
+## How Authentication Works
+
+1. **Signup** — Password is hashed with bcrypt, user saved to MongoDB, JWT created and stored in httpOnly cookie
+2. **Login** — Password compared against stored hash, JWT created and stored in httpOnly cookie
+3. **Protected routes** — Session cookie is read, JWT verified using `SESSION_SECRET`, userId extracted
+4. **Logout** — Session cookie is deleted, user redirected to login
+
+The JWT uses HS256 (HMAC-SHA256). The server never stores tokens — verification works by recomputing the HMAC signature on every request and comparing it with the incoming token's signature.
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- Node.js 18+
+- pnpm
+- MongoDB Atlas account (or local MongoDB)
+
+### Setup
+
+1. Clone the repository and install dependencies:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2. Create a `.env.local` file in the root:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```env
+MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/<dbname>
+SESSION_SECRET=your-strong-random-secret-key
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+3. Run the development server:
 
-## Learn More
+```bash
+pnpm dev
+```
 
-To learn more about Next.js, take a look at the following resources:
+4. Open [http://localhost:3000](http://localhost:3000)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Environment Variables
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Variable         | Description                                                       |
+| ---------------- | ----------------------------------------------------------------- |
+| `MONGODB_URI`    | MongoDB connection string                                         |
+| `SESSION_SECRET` | Secret key used to sign JWT tokens — keep this strong and private |
 
-## Deploy on Vercel
+## Security Notes
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Passwords are never stored in plain text — bcrypt with 10 salt rounds
+- Session cookie is `httpOnly` (no JS access) and `secure` in production
+- JWT payload is base64 encoded, not encrypted — do not store sensitive data in it
+- Tokens expire after 7 days
